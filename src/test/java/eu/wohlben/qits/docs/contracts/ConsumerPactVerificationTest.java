@@ -31,7 +31,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
  *
  * <p>An interaction must name a state {@link ProviderStates} answers for and carry both {@code
  * comments.references} groups. No consumer pact is pinned yet, so today this verifies nothing
- * ({@link IgnoreNoPactsToVerify}); the expected first consumer is qits-docs-frontend.
+ * ({@link IgnoreNoPactsToVerify}); the expected first consumer is qits-landing-app.
  */
 @QuarkusTest
 @TestProfile(ContractProfile.class)

@@ -34,7 +34,7 @@ import java.util.stream.Stream;
  * jar:} URL by walking the jar's entries, a {@code file:} URL by listing the directory. A copy of
  * qits-projects-service's class, with one difference: finding nothing is an EMPTY verification
  * here, not an error, because no consumer of qits-docs publishes a pact yet (ticket qits-1149: the
- * expected one is qits-docs-frontend). When the first consumer pact jar is pinned, make finding
+ * expected one is qits-landing-app). When the first consumer pact jar is pinned, make finding
  * nothing an error again, as qits-projects does.
  *
  * <p><b>{@code QITS_DEPLOYED_PACTS_DIR}</b>, when set and non-blank, is walked recursively for

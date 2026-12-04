@@ -11,8 +11,7 @@ import io.restassured.specification.RequestSpecification;
  * <p>This service has <b>one</b> plane and it is all under {@code /docs}: the machine surface
  * ({@code /docs/api/**}), the bundle wire ({@code /docs/<site>/-/<version>/**}) and Quarkus' own
  * non-application root ({@code /docs/q/**}, from {@code quarkus.http.non-application-root-path}).
- * The client Quinoa serves is at the host root and is not a surface any story here drives — every
- * story runs against a build with {@code -Dquarkus.quinoa=false}, so there is no bundle to serve.
+ * The UI is qits-landing-app; this host serves none.
  *
  * <p><b>The port is random</b> — failsafe launches the artifact with {@code
  * quarkus.http.test-port=0} — so nothing here is a constant except the paths, and RestAssured is
@@ -96,8 +95,7 @@ public final class StoryTarget {
    *       addressed by query parameter, where encoding is correct and Vert.x decodes it back.
    *   <li><b>{@code redirects().follow(false)}</b>. Everything this service adds beyond the
    *       passthrough <i>is</i> a redirect, so what the browser is told is the answer under test —
-   *       and following it would draw an arrow at a client that is not even built in a {@code
-   *       -Dquarkus.quinoa=false} run.
+   *       and following it would draw an arrow at a client this host does not serve.
    * </ul>
    */
   public static RequestSpecification browser() {

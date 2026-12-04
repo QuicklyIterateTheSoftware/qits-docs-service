@@ -189,37 +189,13 @@ qits-artifacts would take this container down for an outage it is designed to su
 > that is running perfectly. Route order would also fix it, and would keep being right exactly until
 > someone reordered `DocsRoutes.init` for readability.
 
-## The client
+## The UI
 
-`src/main/webui` is the [qits-docs-frontend](https://github.com/QuicklyIterateTheSoftware/qits-docs-frontend)
-submodule, built and served by Quinoa **at the root of this service's host** (`baseHref: /`,
-`quarkus.quinoa.ui-root-path=/`). Two pages, and a scoped spelling of each:
-
-    /                                    the door sign
-    /read/<site>/-/<version>             one bundle, in a frame
-    /<slug>/<category>/<repo>/           the same, for one repository's documentation
-    /<slug>/<category>/<repo>/read/...
-
-`/docs/**` is the machine surface beside it — the catalog, and the bundle bytes.
-
-**The reader is one frame under the platform sidebar.** A bundle is a whole application — Storybook
-ships its own full-height sidebar — so the client cannot put the version picker inside it and must
-not try. Where you are and which version you are reading live in the sidebar's sub-menu; the page
-itself is the `<iframe>`, edge to edge.
-
-> **`DocsRoutes.ROUTE_ORDER` is 20 000, between Quinoa's two routes.** Quinoa registers static
-> resources at 1060 and its SPA fallback near 40 000; these routes sit above the first and below the
-> second. The client is at `/` and these are under `/docs`, which is an ignored prefix besides, so
-> neither boundary is load-bearing any more — but the first one was: with the client under this
-> segment, `SITE` claimed its own `main-<hash>.js` bundle, asked the store for the versions of a
-> site by that name and 404'd, so the index rendered with every asset gone. Both numbers are read
-> off the Quinoa jar and are not API; re-check them when the pin moves.
+There is none here. The UI is qits-landing-app, which frames bundles from the `/docs` routes on this
+host. The root `/` serves nothing, and a path no route serves answers 404.
 
 `/docs/@qits` is a **scope, not a site**, and answers a plain-text 404: there is no newest version
-of a scope to redirect to. It used to fall through to a client page under this segment; the client
-is at the host root now and `/docs` is an ignored prefix, so the fall-through would have reached
-Quarkus' own HTML 404 instead. `read/` is no longer reserved out of the site grammar either — the
-reader is at `/read/**`, outside `/docs` entirely. `q/` and `api/` still are.
+of a scope to redirect to. `read/` is not reserved out of the site grammar. `q/` and `api/` are.
 
 ## User stories
 

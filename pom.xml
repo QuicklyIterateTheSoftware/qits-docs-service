@@ -30,12 +30,6 @@
         <!-- Keep in step with the qits monorepo's quarkus.platform.version. -->
         <quarkus.platform.version>3.40.1</quarkus.platform.version>
 
-        <!-- Quinoa is a Quarkiverse extension, in NO BOM, and its version does not track the
-             platform's. 2.8.2 is the platform-wide pin: the last release built against a Quarkus
-             OLDER than 3.34.6 (3.27.3 LTS — the compatible direction), while 2.8.3 is built against
-             3.36.2, ahead of us. Bump it only past a platform bump, and everywhere at once. -->
-        <quinoa.version>2.9.2</quinoa.version>
-
         <!-- The user-story framework (TEST SCOPE ONLY): every integration test in this repository
              is a userflow, so a `mvn verify` also regenerates target/userstories/ — the stories'
              documentation, their observed network diagrams included. Published out of
@@ -184,19 +178,6 @@
                  client only — no tenant, no inbound check. -->
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-oidc-client</artifactId>
-        </dependency>
-
-        <dependency>
-            <!-- The client. Quinoa builds src/main/webui (the qits-spa-docs submodule)
-                 during augmentation and registers the bundle as build-time static resources, so
-                 there is no runtime machinery and no second process — the reading room is served
-                 by the same binary that streams the bundles it links to.
-
-                 quarkus-undertow must never join this pom: its presence breaks Quinoa's production
-                 static serving (the qits-artifacts README carries that history). -->
-            <groupId>io.quarkiverse.quinoa</groupId>
-            <artifactId>quarkus-quinoa</artifactId>
-            <version>${quinoa.version}</version>
         </dependency>
 
         <dependency>

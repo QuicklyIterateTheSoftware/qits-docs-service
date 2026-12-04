@@ -55,24 +55,9 @@ public class DocsRoutes {
   @Inject DocsUpstream upstream;
 
   /**
-   * Where these routes sit relative to Quinoa's two, and it is the whole reason the client renders.
-   *
-   * <p>Measured order (Quinoa 2.8.2, Quarkus 3.34.6): Quinoa registers its <b>static resources</b>
-   * at 1060 and its <b>SPA fallback</b> near 40 000. These routes sit strictly between them.
-   *
-   * <ul>
-   *   <li><b>Above 1060</b>, so the client's own files answer first. The two no longer overlap the
-   *       way they did — the client is at {@code /} and these routes are under {@code /docs}, and
-   *       {@code /docs} is an ignored prefix besides — but the ordering costs nothing and is what
-   *       stops a future move re-creating the overlap silently. It used to be load-bearing: with
-   *       the client under this segment, {@code SITE} claimed its {@code main-<hash>.js} bundle
-   *       (one alphanumeric segment, a perfectly good site name) and 404'd every asset.
-   *   <li><b>Below 40 000</b>, so the SPA fallback cannot answer a bundle path with {@code
-   *       index.html} at 200. The ignored prefix says the same thing a second way.
-   * </ul>
-   *
-   * <p>Both Quinoa numbers are read off the jar and are not API — re-check them when the Quinoa pin
-   * moves.
+   * The order these routes register at. Nothing else on this host serves a catch-all any more (the
+   * UI went to qits-landing-app with qits-3058), so the value is not load-bearing; it stays so a
+   * later catch-all at the usual late order cannot answer a bundle path first.
    */
   private static final int ROUTE_ORDER = 20_000;
 
