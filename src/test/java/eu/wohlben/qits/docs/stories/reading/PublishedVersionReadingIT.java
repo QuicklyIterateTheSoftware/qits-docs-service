@@ -29,7 +29,7 @@ import org.junit.jupiter.api.BeforeAll;
 
 /**
  * <b>Publish, then read — the whole arc, both ends.</b> A release publishes a documentation bundle
- * into qits-artifacts, and a reader opens it: catalogue, version resolution, two redirects, the
+ * into qits-artifacts, and a reader opens it: catalogue, version resolution, one redirect, the
  * entry point and one asset. Nine arrows, two initiators, and one component in the middle that
  * remembers none of it.
  *
@@ -39,11 +39,10 @@ import org.junit.jupiter.api.BeforeAll;
  * the store is identical both times — no invalidation, no warm-up, no second address — because
  * there is nothing here that could have gone stale.
  *
- * <p>The two redirects are the whole of what this service adds beyond the passthrough, and they are
- * different from each other in a way the diagram shows: the first costs a store read (a 404 for a
- * site nothing is published under is worth answering before a page load), the second costs
- * <b>nothing at all</b> — the version is not checked to exist, because the redirect target answers
- * that itself and asking twice would cost the reader a round trip to be told the same thing.
+ * <p>The trailing-slash redirect is the whole of what this service adds beyond the passthrough, and
+ * it costs <b>nothing at all</b> — the version is not checked to exist, because the redirect target
+ * answers that itself and asking twice would cost the reader a round trip to be told the same
+ * thing. A bare site path has no route and answers 404, with no store read.
  */
 @QuarkusIntegrationTest
 @TestProfile(StoryProfile.class)
@@ -78,16 +77,11 @@ public class PublishedVersionReadingIT {
       request to the same address, and the answer changed because the store's rows did. A redeploy
       of this service loses nothing, because there was nothing to lose.
 
-      Then two redirects, and they are not the same redirect twice.
+      A bare `/docs/@qits/ui-components` answers 404 and asks the store nothing. It used to
+      redirect to the docs reader, which went with the SPA (qits-3058); the landing app reads docs
+      under its own routes, from the bundle paths below.
 
-      `/docs/@qits/ui-components` is the HUMAN entry point and lands on the reader — the client at
-      `/read/<site>`, which has the version picker on it. It used to redirect straight to the newest
-      bundle directory, which served a full-viewport Storybook with no rail: opening a doc took the
-      version picker away, and the one URL a person would paste was the one that could not switch
-      version. It still costs one store read, because a 404 for a site nothing is published under
-      is worth answering before a page load rather than inside one.
-
-      `/docs/@qits/ui-components/-/2026.830.0` redirects to the same path with a TRAILING SLASH,
+      Then one redirect. `/docs/@qits/ui-components/-/2026.830.0` redirects to the same path with a TRAILING SLASH,
       and that slash is load-bearing rather than tidy. A documentation bundle refers to its own
       assets relatively — Storybook emits `./assets/…`, which is what makes a bundle
       location-independent and publishable as an artifact at all — so the browser has to end up on
@@ -155,29 +149,20 @@ public class PublishedVersionReadingIT {
                 + " and no pointer to move")
         .as("published-is-already-latest");
 
-    // (d) the human entry point. Redirects are NOT followed: what the reader's browser is told is
-    // the whole of this route, and following it would draw an arrow to a client that is not built
-    // in this run.
-    StoryTarget.browser()
-        .get(StoryTarget.sitePath(StoryStore.UI_SITE))
-        .then()
-        .statusCode(302)
-        .header("Location", equalTo(StoryTarget.readerPath(StoryStore.UI_SITE)))
-        // A redirect whose target changes with every release must never be held.
-        .header("Cache-Control", equalTo("no-store"));
+    // (d) a bare site path. No route serves it, so it is a 404 like any other unknown path.
+    StoryTarget.browser().get(StoryTarget.sitePath(StoryStore.UI_SITE)).then().statusCode(404);
 
-    long readsAfterEntry = StoryStore.reads(StoryStore.sitePath(StoryStore.UI_SITE));
     assertEquals(
-        3,
-        readsAfterEntry,
-        "the entry point checks the site exists — two list reads plus this one");
+        2,
+        StoryStore.reads(StoryStore.sitePath(StoryStore.UI_SITE)),
+        "a bare site path asks the store nothing — the two list reads are all there is");
 
     story
         .note(
-            "opening /docs/@qits/ui-components lands on the READER at /read/@qits/ui-components,"
-                + " not on the bundle: the shell is where the version picker lives, and the one url"
-                + " a person pastes must not be the one that cannot switch version")
-        .as("entry-point-redirects-to-the-reader");
+            "a bare /docs/@qits/ui-components answers 404 and asks the store nothing: there is no"
+                + " docs reader on this host any more, and the bundle paths are what the landing"
+                + " app reads")
+        .as("a-bare-site-is-a-404");
 
     // (e) the version root. One slash, and no store read at all.
     StoryTarget.browser()
@@ -246,7 +231,7 @@ public class PublishedVersionReadingIT {
     edge(
         StoryTarget.READER,
         StoryTarget.SERVICE,
-        StoryTarget.read(StoryTarget.sitePath(StoryStore.UI_SITE), 302));
+        StoryTarget.read(StoryTarget.sitePath(StoryStore.UI_SITE), 404));
     edge(
         StoryTarget.READER,
         StoryTarget.SERVICE,
@@ -269,8 +254,8 @@ public class PublishedVersionReadingIT {
         StoryStore.PUBLISHER,
         StoryStore.SERVICE_NAME,
         StoryStore.published(StoryStore.versionPath(StoryStore.UI_SITE, StoryStore.UI_FRESH)));
-    // Three reads of the version list — before the publish, after it, and behind the entry-point
-    // redirect — and they are ONE edge, because they are the same request. The count that tells
+    // Two reads of the version list — before the publish and after it — and they are ONE edge,
+    // because they are the same request. The count that tells
     // them apart is the assertion in the story; the diagram's job is the dependency.
     edge(
         StoryTarget.SERVICE,
@@ -299,7 +284,7 @@ public class PublishedVersionReadingIT {
             "before-the-release",
             "the-release-is-published",
             "published-is-already-latest",
-            "entry-point-redirects-to-the-reader",
+            "a-bare-site-is-a-404",
             "the-slash-is-load-bearing",
             "the-entry-point-revalidates",
             "everything-else-is-immutable")) {

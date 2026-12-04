@@ -4,9 +4,8 @@
 # them. SmallRye serves this file as the document at /docs/q/openapi. It names each door a
 # consumer's pact cites, so the golden masters and the pacts share one operationId per door.
 #
-# Left out on purpose: the 302 redirects (/docs/{site}, /docs/{site}/ and
-# /docs/{site}/-/{version}), which a browser follows and no qits caller does; the client served at
-# the root of this service's host; and the framework's own surface under /docs/q.
+# Left out on purpose: the 302 redirect /docs/{site}/-/{version}, which a browser follows and no
+# qits caller does; and the framework's own surface under /docs/q.
 #
 # A {site} may span up to 4 slash-separated segments (@qits/ui-components, @userflows/qits-githost)
 # and a {path} may hold slashes (assets/main-a1b2c3d4.js), which an OpenAPI path parameter cannot

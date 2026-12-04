@@ -18,11 +18,13 @@ package eu.wohlben.qits.docs;
  * <p>Matching runs against {@code normalizedPath()}, which collapses dot-segments before routing —
  * so {@code ..} never reaches a handler and a file path cannot be walked out of its version.
  *
- * <p>What this service adds beyond the publisher's grammar is the two <b>reading</b> spellings:
- * {@link #SITE_LATEST}, which resolves to the newest version, and the trailing-slash form of a
- * version root. Both are redirects rather than content, because a documentation bundle's own HTML
- * refers to its assets relatively — so what the browser must end up on is a directory URL, and
- * anything that served content from a non-directory URL would give a page whose every asset 404s.
+ * <p>What this service adds beyond the publisher's grammar is the trailing-slash form of a version
+ * root. It is a redirect rather than content, because a documentation bundle's own HTML refers to
+ * its assets relatively — so what the browser must end up on is a directory URL, and anything that
+ * served content from a non-directory URL would give a page whose every asset 404s.
+ *
+ * <p>A bare site, {@code /docs/<site>}, has no route: it answers 404 like any other path no route
+ * serves. It used to redirect to the docs reader, which went with the SPA (qits-3058).
  */
 final class DocsPaths {
 
@@ -46,10 +48,8 @@ final class DocsPaths {
    * The prefixes a site name may never claim: Quarkus' non-application root ({@code /docs/q/**},
    * where health lives) and this service's own {@code /docs/api/**}.
    *
-   * <p><b>{@code read/} used to be here and is gone.</b> The reader was a client page under this
-   * segment; since the client moved to the root of this service's own host it is at {@code
-   * /read/**}, outside {@code /docs} entirely, so reserving the name here protected nothing. A site
-   * actually called {@code read} is an ordinary site again.
+   * <p><b>{@code read/} used to be here and is gone</b>; a site called {@code read} is an ordinary
+   * site.
    *
    * <p><b>This is structural on purpose rather than a matter of route order.</b> Both are ordinary
    * site names as far as the character classes are concerned — {@code q/health/ready} is three
@@ -72,12 +72,6 @@ final class DocsPaths {
   private static final String VERSION = "(?<version>[A-Za-z0-9][A-Za-z0-9._+-]{0,127})";
 
   private static final String PATH = "(?<path>.+)";
-
-  /** {@code /docs/<site>/} — the newest version, as a redirect. */
-  static final String SITE_LATEST = route(NAME + "/");
-
-  /** {@code /docs/<site>} — the same, without the slash. Also a redirect. */
-  static final String SITE = route(NAME);
 
   /** {@code /docs/<site>/-/<version>} — a version root, redirected to its directory form. */
   static final String VERSION_ROOT = route(NAME + "/-/" + VERSION);

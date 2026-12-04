@@ -104,14 +104,9 @@ public final class StoryTarget {
 
   // --- the reading spellings ---------------------------------------------------------------------
 
-  /** {@code /docs/<site>} — the human entry point, which redirects to the reader. */
+  /** {@code /docs/<site>} — a bare site path. No route serves it: it answers 404. */
   public static String sitePath(String site) {
     return BASE + "/" + site;
-  }
-
-  /** Where {@link #sitePath} lands: the client, at the root of this service's own host. */
-  public static String readerPath(String site) {
-    return "/read/" + site;
   }
 
   /** {@code /docs/<site>/-/<version>} — a version root, which redirects to its directory form. */

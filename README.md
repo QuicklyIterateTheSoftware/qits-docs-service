@@ -1,9 +1,8 @@
 # qits-docs-service
 
 **The environment's reading room**, deployed as the `qits-docs` application. One address where every
-documentation site published into this environment can be read —
-`docs.<env>.<domain>/docs/@qits/ui-components/` and you are looking at the newest release's
-workbench.
+documentation site published into this environment can be read, at
+`docs.<env>.<domain>/docs/<site>/-/<version>/`. qits-landing-app frames those bundles.
 
 An **environment service**: it is deployed once per environment and reads that environment's own
 `qits-artifacts`. It was platform-scoped only because the store was.
@@ -42,8 +41,6 @@ this process adds is a redirect or a header, and the section below is the whole 
 
 | Route | What it does |
 | --- | --- |
-| `GET /docs/<site>` | 302 → the reader, at `/read/<site>` |
-| `GET /docs/<site>/` | the same |
 | `GET /docs/<site>/-/<version>` | 302 → the same path **with a trailing slash** |
 | `GET /docs/<site>/-/<version>/` | the bundle's `index.html` |
 | `GET /docs/<site>/-/<version>/<path>` | one file, streamed |
@@ -65,18 +62,17 @@ therefore publishable as an artifact at all. The cost is that the browser must e
 **directory** URL. Serving content at `…/-/2026.807.0` rather than redirecting to
 `…/-/2026.807.0/` gives a page that loads and is then blank, with every asset 404ing one level too
 high — the least readable failure this service could have. Hence the redirect, and hence
-`DocsPathsTest`'s full five-route matrix.
+`DocsPathsTest`'s full route matrix.
+
+A bare `/docs/<site>` has no route and answers 404, like any other path no route serves. It used to
+redirect to the docs reader, which went with the SPA (qits-3058).
 
 ### `latest` is a query, not a pointer
 
 There is no alias table, no `latest` tag and nothing to keep in step. The newest version is the
-first element of qits-artifacts' own version list, read on every request. Two things follow, and
-both are the reason it is done this way: a release becomes the latest the instant its publish
-lands, and a redeploy of this service loses nothing because there was nothing to lose.
-
-The redirect is **302, not 301**. What `/docs/<site>/` means changes with every release, so
-a permanent redirect would pin a reader's browser to whatever was newest the first time they
-visited, for as long as their cache lived.
+first element of qits-artifacts' own version list (`/docs/api/versions`), read on every request. A
+release becomes the latest the instant its publish lands, and a redeploy of this service loses
+nothing because there was nothing to lose.
 
 ### Caching is restated here, not passed through
 
@@ -194,8 +190,8 @@ qits-artifacts would take this container down for an outage it is designed to su
 There is none here. The UI is qits-landing-app, which frames bundles from the `/docs` routes on this
 host. The root `/` serves nothing, and a path no route serves answers 404.
 
-`/docs/@qits` is a **scope, not a site**, and answers a plain-text 404: there is no newest version
-of a scope to redirect to. `read/` is not reserved out of the site grammar. `q/` and `api/` are.
+A bare site or scope (`/docs/@qits`, `/docs/@qits/ui-components`) is not a bundle path and answers
+404 too. `read/` is not reserved out of the site grammar. `q/` and `api/` are.
 
 ## User stories
 
@@ -214,7 +210,7 @@ arrives at the stories.
 | --- | --- | --- |
 | The catalog groups every published site by its scope | `reading` | the flat list is grouped **here**; the unscoped group; the store asked once — and, because this class drains first, that the boot dialled nothing |
 | The branch filter is the store's question, not this service's | `reading` | `?branch=` leaves as `?meta.git.branch.name=`, percent-encoded; filtered-to-nothing is 200 and not 404 |
-| A version published a second ago is the one a reader lands on | `reading` | publish → read, end to end: `latest` as a query, both redirects, `ETag` passed through and `Cache-Control` replaced |
+| A version published a second ago is the one a reader lands on | `reading` | publish → read, end to end: `latest` as a query, the trailing-slash redirect, a bare site is a 404, `ETag` passed through and `Cache-Control` replaced |
 | The stories this run publishes are read back through the same door | `reading` | a userflows bundle's `files` and dotted `metadata`, verbatim; the bundle wire three segments deep |
 | A store that cannot answer is never an empty shelf | `refusals` | 404 vs 502, and the three different ways a store fails: a status, a payload, and silence |
 | The answers that cost the store nothing | `refusals` | the three answers decided from the URL alone — with a live recorder on the store proving it was never dialled |

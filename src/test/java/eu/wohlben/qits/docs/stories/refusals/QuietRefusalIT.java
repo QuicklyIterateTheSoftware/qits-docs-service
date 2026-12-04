@@ -64,13 +64,9 @@ public class QuietRefusalIT {
       qits-docs holds no state, so almost every answer it gives is the store's. Three are not, and
       each of the three is a decision rather than an omission.
 
-      A SCOPE IS NOT A SITE. `/docs/@userflows` is one segment beginning with `@`, which is a
-      namespace and not something with a newest version to redirect to — so it is a 404 that says
-      so, in plain text, decided from the URL alone. It used to fall through to a client page under
-      this segment; the client is at the root of this service's host now and `/docs` is an ignored
-      prefix, so the fall-through would have reached Quarkus' own HTML 404 instead — which is the
-      one body shape this service must never produce, because its client is a browser assembling a
-      website and would render it in place of the page that was asked for.
+      A BARE SITE OR SCOPE HAS NO ROUTE. `/docs/@userflows` is not a bundle path, so it is a 404
+      like any other path no route serves, decided from the URL alone. It used to redirect to the
+      docs reader, which went with the SPA (qits-3058).
 
       A MISSING `?site=` IS A 400. The version list is addressed by query parameter because a site
       name spans path segments, and a request that names no site is malformed rather than pointing
@@ -92,29 +88,17 @@ public class QuietRefusalIT {
 
     long readsBefore = StoryStore.reads(StoryStore.REPOSITORY_PATH);
 
-    // (a) a scope. There is no newest version of a namespace.
-    String scopeRefusal =
-        StoryTarget.browser()
-            .get(StoryTarget.sitePath(SCOPE))
-            .then()
-            .statusCode(404)
-            .contentType(startsWith("text/plain"))
-            .header("Cache-Control", equalTo("no-store"))
-            .extract()
-            .asString();
-    assertTrue(
-        scopeRefusal.contains("'" + SCOPE + "' is a scope, not a site"),
-        "the 404 must say what a scope is, in plain text: " + scopeRefusal);
+    // (a) a scope. Not a bundle path, so no route serves it.
+    StoryTarget.browser().get(StoryTarget.sitePath(SCOPE)).then().statusCode(404);
     assertEquals(
         0,
         StoryStore.reads(StoryStore.sitePath(SCOPE)),
-        "a scope must never be looked up as a site");
+        "a path no route serves must never be looked up as a site");
 
     story
         .note(
-            "/docs/@userflows is a scope and answers a plain-text 404 saying so — decided from the"
-                + " url, with nothing asked of anybody. Never HTML: an HTML error body is exactly"
-                + " what a browser renders in place of the page it wanted")
+            "/docs/@userflows is not a bundle path and answers 404 — decided from the url, with"
+                + " nothing asked of anybody")
         .as("a-scope-is-not-a-site");
 
     // (b) a malformed request. The site is the whole question, so a request without one is not a

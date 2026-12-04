@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
  * The route grammar, as plain JUnit — no Quarkus, because this is a property of the regexes and the
  * cases that matter are cheap to be exhaustive about.
  *
- * <p>The load-bearing case is {@link #theReadingSpellingsDoNotOverlap}. Five routes share a prefix
+ * <p>The load-bearing case is {@link #theReadingSpellingsDoNotOverlap}. Three routes share a prefix
  * and differ only by a trailing slash or by the {@code /-/} marker, so getting one wrong does not
  * produce an error — it produces a route that quietly answers for another, and the symptom is a
  * documentation page that redirects in a loop or serves an index where a file was asked for.
@@ -21,10 +21,15 @@ class DocsPathsTest {
 
   @Test
   void aSiteNameMayBeScopedOrNested() {
-    assertEquals("@qits/ui-components", group(DocsPaths.SITE, "/docs/@qits/ui-components", "name"));
-    assertEquals("ui-components", group(DocsPaths.SITE, "/docs/ui-components", "name"));
-    assertEquals("someproject/somelib", group(DocsPaths.SITE, "/docs/someproject/somelib", "name"));
-    assertFalse(matches(DocsPaths.SITE, "/docs/a/b/c/d/e"), "five segments is past the cap");
+    assertEquals(
+        "@qits/ui-components",
+        group(DocsPaths.VERSION_ROOT, "/docs/@qits/ui-components/-/1", "name"));
+    assertEquals("ui-components", group(DocsPaths.VERSION_ROOT, "/docs/ui-components/-/1", "name"));
+    assertEquals(
+        "someproject/somelib",
+        group(DocsPaths.VERSION_ROOT, "/docs/someproject/somelib/-/1", "name"));
+    assertFalse(
+        matches(DocsPaths.VERSION_ROOT, "/docs/a/b/c/d/e/-/1"), "five segments is past the cap");
   }
 
   @Test
@@ -46,19 +51,17 @@ class DocsPathsTest {
     String rootSlash = root + "/";
     String file = rootSlash + "index.html";
 
-    // Each of the five matches its own route and no other. Written as a full matrix rather than
-    // spot checks, because what breaks here breaks as one route silently answering for another.
-    assertTrue(matches(DocsPaths.SITE, site));
-    assertFalse(matches(DocsPaths.SITE_LATEST, site), "no trailing slash");
-    assertFalse(matches(DocsPaths.VERSION_ROOT, site));
-    assertFalse(matches(DocsPaths.FILE, site));
-
-    assertTrue(matches(DocsPaths.SITE_LATEST, siteSlash));
-    assertFalse(matches(DocsPaths.SITE, siteSlash), "the slash is not part of a name");
+    // Each matches its own route and no other. Written as a full matrix rather than spot checks,
+    // because what breaks here breaks as one route silently answering for another. A bare site,
+    // with
+    // or without its slash, matches none: it has no route and answers 404.
+    for (String bare : new String[] {site, siteSlash}) {
+      assertFalse(matches(DocsPaths.VERSION_ROOT, bare));
+      assertFalse(matches(DocsPaths.VERSION_INDEX, bare));
+      assertFalse(matches(DocsPaths.FILE, bare));
+    }
 
     assertTrue(matches(DocsPaths.VERSION_ROOT, root));
-    assertFalse(matches(DocsPaths.SITE, root), "a bare - is not a name segment");
-    assertFalse(matches(DocsPaths.SITE_LATEST, root));
     assertFalse(matches(DocsPaths.VERSION_INDEX, root));
     assertFalse(matches(DocsPaths.FILE, root));
 
@@ -73,25 +76,16 @@ class DocsPathsTest {
 
   @Test
   void theMachineSurfaceIsNotASite() {
-    // THE case this grammar would get wrong on its own. `q/health/ready` and `api/sites` are three
-    // and two perfectly valid name segments, so without the reserved-prefix lookahead the site
-    // routes swallow both — a readiness probe would resolve as a site called `q/health/ready`,
-    // answer 404, and the deployment's health gate would never go green against a healthy process.
-    assertFalse(matches(DocsPaths.SITE, "/docs/q/health/ready"));
-    assertFalse(matches(DocsPaths.SITE, "/docs/q/health/live"));
-    assertFalse(matches(DocsPaths.SITE_LATEST, "/docs/q/metrics/"));
-    assertFalse(matches(DocsPaths.SITE, "/docs/api/sites"));
+    // `q/` and `api/` are reserved out of the name grammar, so no bundle route can claim the
+    // framework root or the catalog, however a path under them is spelled.
     assertFalse(matches(DocsPaths.FILE, "/docs/q/health/-/1.0.0/x"));
-
-    // `read/` was a third reserved prefix and its cases are GONE with it. The reader was a client
-    // page under this segment; it is at /read/** on this service's own host now, outside /docs, so
-    // `read` is an ordinary site name again.
-    assertTrue(matches(DocsPaths.SITE, "/docs/read/@qits/ui-components"));
+    assertFalse(matches(DocsPaths.VERSION_ROOT, "/docs/api/sites/-/1.0.0"));
 
     // The reservation is exactly two prefixes and does not leak into ordinary names.
-    assertTrue(matches(DocsPaths.SITE, "/docs/quarkus-things"), "q is not a prefix of q/");
-    assertTrue(matches(DocsPaths.SITE, "/docs/apiary"));
-    assertTrue(matches(DocsPaths.SITE, "/docs/@qits/api"), "reserved only at the root");
+    assertTrue(matches(DocsPaths.VERSION_ROOT, "/docs/quarkus-things/-/1"), "q is not q/");
+    assertTrue(matches(DocsPaths.VERSION_ROOT, "/docs/apiary/-/1"));
+    assertTrue(matches(DocsPaths.VERSION_ROOT, "/docs/@qits/api/-/1"), "reserved only at the root");
+    assertTrue(matches(DocsPaths.VERSION_ROOT, "/docs/read/@qits/ui-components/-/1"));
   }
 
   @Test
@@ -101,8 +95,6 @@ class DocsPathsTest {
     // in
     // these patterns breaks pathParam("name") on that route, at runtime, silently. This grammar is
     // the one most at risk of it: NAME nests a repeated group inside a named one.
-    assertGroupsAllNamed(DocsPaths.SITE, 1);
-    assertGroupsAllNamed(DocsPaths.SITE_LATEST, 1);
     assertGroupsAllNamed(DocsPaths.VERSION_ROOT, 2);
     assertGroupsAllNamed(DocsPaths.VERSION_INDEX, 2);
     assertGroupsAllNamed(DocsPaths.FILE, 3);

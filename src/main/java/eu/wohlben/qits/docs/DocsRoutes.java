@@ -20,25 +20,16 @@ import org.jboss.logging.Logger;
 /**
  * The reading surface, at {@code /docs}.
  *
- * <p>Four routes and one idea: turn a URL a person can hold in their head into a version-addressed
- * one, then stream the file qits-artifacts has under it.
+ * <p>Three bundle routes and the catalog under {@code /docs/api}: stream the file qits-artifacts
+ * has under a version-addressed URL.
  *
- * <p><b>Everything this service adds beyond the passthrough is a redirect</b>, and that is a
+ * <p><b>The one thing this service adds beyond the passthrough is a redirect</b>, and that is a
  * decision rather than an economy. A documentation bundle refers to its own assets
  * <em>relatively</em> — Storybook emits {@code ./assets/…} — so what a browser has to end up on is
  * a directory URL, or every asset resolves one level too high and 404s. Serving content at {@code
  * …/2026.807.0} instead of redirecting to {@code …/2026.807.0/} would produce a page that loads and
- * is then blank, which is the failure mode hardest to read. So {@code /docs/<site>} and {@code
- * …/-/<version>} both answer 302 and nothing else.
- *
- * <p><b>{@code latest} is a query, not a pointer.</b> There is no alias table here and no state at
- * all: the newest version is the first element of qits-artifacts' own version list, read on every
- * request. That is what lets a redeploy of this service lose nothing and a published version become
- * the latest the instant it lands.
- *
- * <p>The redirect to a version is <b>302, deliberately, not 301</b>. What {@code /docs/<site>/}
- * means changes with every release, so a permanent redirect would pin a reader's browser to
- * whatever version was newest the first time they visited, for as long as their cache lives.
+ * is then blank, which is the failure mode hardest to read. So {@code …/-/<version>} answers 302
+ * and nothing else.
  *
  * <p><b>Raw Vert.x routes, and responses built as bytes or headers.</b> Nothing here is serialised
  * by binding, so this stack adds zero native-image configuration — the rule qits-artifacts' four
@@ -92,55 +83,11 @@ public class DocsRoutes {
         .getWithRegex(DocsPaths.VERSION_ROOT)
         .order(ROUTE_ORDER)
         .blockingHandler(guarded("version root", this::toDirectory));
-    router
-        .getWithRegex(DocsPaths.SITE_LATEST)
-        .order(ROUTE_ORDER)
-        .blockingHandler(guarded("latest", this::latest));
-    router
-        .getWithRegex(DocsPaths.SITE)
-        .order(ROUTE_ORDER)
-        .blockingHandler(guarded("latest", this::latest));
+    // No route for a bare /docs/<site>: it answers 404 like any other path no route serves. It used
+    // to redirect to the docs reader, which went with the SPA (qits-3058).
   }
 
   // --- reading ----------------------------------------------------------------------------------
-
-  /**
-   * {@code GET /docs/<site>[/]} — 302 to the <b>reader</b> at {@code /read/<site>}, not to the
-   * bundle.
-   *
-   * <p><b>This is the human entry point, so it must land somewhere with the version picker on
-   * it.</b> It used to redirect straight to the newest bundle directory, which served a
-   * full-viewport Storybook with no rail — so opening a doc took the version picker away, and the
-   * one URL a person would paste or bookmark was the one that could not switch version. The bundle
-   * keeps its own address ({@code …/-/<version>/…}); this spelling means "read this", and reading
-   * happens in the shell.
-   *
-   * <p>No version is resolved here any more. The reader fetches the list it needs for the picker
-   * anyway, so resolving the newest here as well would be the same question asked twice, one round
-   * trip earlier, and a chance for the two answers to differ.
-   *
-   * <p>The target is <b>outside the segment</b>. The client is served at the root of this service's
-   * own host, so the reader is {@code /read/<site>} — {@code /docs/read/...} would now resolve back
-   * into this wire as a site called {@code read/<site>} and 404.
-   */
-  private void latest(RoutingContext rc) {
-    String site = rc.pathParam("name");
-    // A SINGLE segment beginning with @ is a scope, not a site, so there is no newest version to
-    // resolve. It used to fall through to the client's scope page; that page is gone and /docs is
-    // an ignored prefix now, so the fall-through would reach Quarkus' own HTML 404 — and this
-    // service answers errors in plain text, always.
-    if (site.startsWith("@") && site.indexOf('/') < 0) {
-      DocsErrors.send(rc, 404, "'" + site + "' is a scope, not a site");
-      return;
-    }
-    // Still checked here, because a 404 for a site that does not exist is worth answering before a
-    // page load rather than inside one — the reader would have to render a shell to say the same.
-    if (upstream.versions(site).isEmpty()) {
-      DocsErrors.send(rc, 404, "nothing is published under '" + site + "'");
-      return;
-    }
-    redirect(rc, "/read/" + site);
-  }
 
   /**
    * {@code GET /docs/<site>/-/<version>} — 302 to the same path with a trailing slash.
