@@ -85,7 +85,7 @@
              golden-master reader (out of qits-integrations-quarkus-javalib);
              qits-artifacts-golden-masters is what qits-artifacts-service answers in each state. -->
         <qits.pact-consumer.version>2026.1205.2328</qits.pact-consumer.version>
-        <qits.artifacts-golden-masters.version>2026.1207.20804</qits.artifacts-golden-masters.version>
+        <qits.artifacts-golden-masters.version>2026.1207.63116</qits.artifacts-golden-masters.version>
         <!-- qits-idp's recorded answers (test scope): IdpConsumerPactTest's token-mint row
              (qits-1419), the same pin qits-githost-service reads its own mint row from. -->
         <qits.idp-golden-masters.version>2026.1202.215958</qits.idp-golden-masters.version>
