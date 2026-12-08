@@ -13,8 +13,8 @@ The pieces live in three repositories and none of them is a service you deploy f
   `eu.wohlben.qits:qits-coding-agents`, a released CalVer.
 - **`qits-projects-service`** — the store, the editor's API, the resolved document, the external MCP
   catalog and the harness-capability cache.
-- **`qits-workspaces-service`** and **`qits-projects-service`'s own agent-container factory** — the
-  two hosts that create containers and hand them the document.
+- **`qits-projects-service`'s own agent-container factory** — the one host that hands a container
+  the document today. qits-workspaces creates containers too, but sets no document on them (§3).
 
 Before this, every one of those knobs was a constant, a `switch` arm or a Java text block, in two
 diverged copies of the harness. Changing how the tickets desk was steered meant editing a text
@@ -164,16 +164,23 @@ at any time, so a session that behaved oddly last week is unreadable off anythin
 ## 3. How a document reaches a container
 
 A container is created carrying the resolved configuration for **every** surface it might serve, as
-one JSON document, and reads it once at boot. `GET /projects/api/agent-configuration`
-(`qits:admin` or `qits:system`) is the door that answers it — every surface, not the caller's guess
-at its own, because which surfaces a container will serve is the caller's knowledge and it changes
-as the product grows. The document is a handful of kilobytes.
+one JSON document, and reads it once at boot — every surface, not a guess at its own, because which
+surfaces a container will serve changes as the product grows. The document is a handful of
+kilobytes, and it is the one place a credential value travels.
 
-- **qits-projects-service** builds it in-process for its own agent container. The store lives there;
-  there is no fetch.
-- **qits-workspaces-service** fetches it once at provision and stores it on the `workspace` row, so
-  every creation path — ticket dispatch, manual, refining — is covered without threading a body
-  through each caller.
+- **The in-process container document is the only path a credential value takes.** qits-projects
+  builds it where the store lives — `AgentSurfaceConfigurationService.documentForContainerSpec` in
+  qits-projects-service, `agentconfig.Service.DocumentForSpec` in qits-projects-goservice — and puts
+  it straight into its own agent container's spec. There is no fetch, and no HTTP answer carries it.
+- **`GET /projects/api/agent-configuration` is a readout, not the document** (qits-3435). It answers
+  every surface and every attached external server with its url, header name and `credentialSet` —
+  whether the referenced credential is in the store — and **never a credential value**, for any
+  role. It admits `qits:agent`, which is exactly why it carries no secret; a missing credential reads
+  `credentialSet: false` there rather than failing, which is how an operator finds out why a
+  container's document would not build.
+- **qits-workspaces fetches nothing.** No code calls that door or sets
+  `QITS_WORKSPACE_DAEMON_AGENT_CONFIGURATION`, so a workspace container boots with no document and
+  renders the library's shipped constants (the *absent* case below).
 
 ### It is not a mounted file, and cannot be
 
@@ -190,7 +197,7 @@ So the resolved document rides as **two environment variables** — the bytes an
     QITS_PROJECTS_DAEMON_AGENT_CONFIGURATION        the JSON document
     QITS_PROJECTS_DAEMON_AGENT_CONFIGURATION_PATH   where the daemon is to write it
 
-    QITS_WORKSPACE_DAEMON_AGENT_CONFIGURATION       the same pair, workspace side
+    QITS_WORKSPACE_DAEMON_AGENT_CONFIGURATION       the same pair, workspace side (read, not set today)
     QITS_WORKSPACE_DAEMON_AGENT_CONFIGURATION_PATH
 
 Each daemon reads its own environment and calls `AgentConfigurationDocument.readFrom(path)`, so the
@@ -242,22 +249,16 @@ has moved on.
 
 The mechanism, from the other side: the document's bytes are part of the container **spec**, and a
 spec that differs from the running container's is a `Recreate.ifChanged` **replacement**. So an edit
-changes the bytes and the next wake replaces the container. This is also why qits-workspaces stores
-the document on the workspace row instead of fetching it on every ensure — a fetch per ensure would
-replace every workspace's container whenever the store was edited, and (since the document carries
-its own `generatedAt`) on *every* ensure regardless. For the same reason qits-projects stamps the
-document with the store's last change rather than with now.
+changes the bytes and the next wake replaces the container. For the same reason qits-projects stamps
+the document with the store's last change rather than with now: a `generatedAt` of now would differ
+on *every* ensure and replace the container each time.
 
-### The two failure policies differ, on purpose
+### A build that fails, fails the container
 
-- **qits-workspaces**: a container that cannot get its document is created **without** one and runs
-  on the library's shipped defaults. Refusing would trade a configuration outage for a work outage.
-  But a silent fallback nobody can see is how green-while-dead happens, so the reason is recorded on
-  `workspace.agent_configuration_error` and answered on the record — logged is not enough.
-- **qits-projects**: the build reaches a database this service already cannot run without, and the
-  one way it fails is a catalog entry somebody attached with a credential that is not there — a
-  configuration error a person made and a person can undo. So the failure reaches
-  `AgentContainers.ensure` and the container is reported `FAILED` with the reason.
+The build reaches a database qits-projects already cannot run without, and the one way it fails is a
+catalog entry somebody attached with a credential that is not there — a configuration error a person
+made and a person can undo. So the failure reaches `AgentContainers.ensure` and the container is
+reported `FAILED` with the reason.
 
 ---
 
@@ -532,6 +533,9 @@ Named plainly, because each of these looks like it might be in and is not:
 - An **empty system prompt is a value.** `project.work` steers with nothing, deliberately. (§2)
 - The document is **not a mounted file** — the wire cannot express one. Two environment variables,
   the bytes and the path, and the **daemon** materializes the file at boot. **Both or neither.** (§3)
+- `GET /projects/api/agent-configuration` is a **readout**: header name and `credentialSet`, never a
+  credential value. The value travels only in the container document qits-projects builds in
+  process, and nothing fetches the door. (§3)
 - **Absent is quiet, malformed is loud.** No document means shipped constants; a bad one fails at
   boot naming the key. (§3)
 - **An edit applies to the next container**, and that is not flagged anywhere. Read a session off its
