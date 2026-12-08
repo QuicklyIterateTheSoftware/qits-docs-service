@@ -19,13 +19,13 @@ import java.util.Map;
  * idp:client}, whose triple the switched-off client below never reads, and the whole of a qits-docs
  * deployment is <b>one address</b>. That address is the one seam a story moves.
  *
- * <p>It also has <b>no inbound authentication</b> — no oidc tenant, no machine gate, no
- * forward-auth identity. (Its OUTBOUND bearer to the store, the {@code qits} oidc client, is off in
- * this profile; see {@link #getConfigOverrides}.) The edge routes {@code /docs/**} here from every
- * host and a documentation site is readable by whoever can reach it. So there are no bearers in
- * this catalogue, nothing to assert unleaked, and every incoming edge is drawn from {@code "a
- * reader"} because that is genuinely all the wire says about who is asking. The refusal stories
- * here are the store's refusals, not this service's.
+ * <p>It also has <b>no inbound authentication in this profile</b> — no oidc tenant, no forward-auth
+ * identity, and the qits-ingress-core gate stays off because nothing hands this process the
+ * deployer's certificate ({@code ingress.IngressCallersTest} proves the gate, qits-3260). (Its
+ * OUTBOUND bearer to the store, the {@code qits} oidc client, is off in this profile; see {@link
+ * #getConfigOverrides}.) So there are no bearers in this catalogue, nothing to assert unleaked, and
+ * every incoming edge is drawn from {@code "a reader"} because that is genuinely all the wire says
+ * about who is asking. The refusal stories here are the store's refusals, not this service's.
  *
  * <h2>Both keys are RUNTIME keys</h2>
  *

@@ -167,7 +167,10 @@ WORKDIR /work
 COPY --from=build --chown=1001:root /src/target/qits-docs /work/qits-docs
 RUN chmod +x /work/qits-docs
 
-EXPOSE 8080
+# 8080: plain HTTP, where the edge proxies and the deployer probes health. 443: TLS with the
+# platform certificate, once the deployer hands it over (tls: wildcard, qits-3260). uid 1001 may
+# bind 443: Docker sets net.ipv4.ip_unprivileged_port_start=0 in the container.
+EXPOSE 8080 443
 USER 1001
 
 # The one address this service needs is configuration: QITS_DOCS_ARTIFACTS_URL. Its default

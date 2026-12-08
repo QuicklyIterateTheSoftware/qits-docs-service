@@ -185,6 +185,39 @@ qits-artifacts would take this container down for an outage it is designed to su
 > that is running perfectly. Route order would also fix it, and would keep being right exactly until
 > someone reordered `DocsRoutes.init` for readability.
 
+## Direct ingress (qits-3260)
+
+`docs.qits.<domain>` is served by the private edge today. With `qits-ingress-core` the service takes
+its callers itself, so the edge can leave. Two switches, one release each:
+
+| `deployments.yml` | What happens |
+| --- | --- |
+| no `tls` key | Plain HTTP on 8080 behind the edge, no gate. |
+| `tls: wildcard` (now) | The deployer hands over the platform certificate. At run time the library turns on TLS on 443 (`certificate_reload: restart`), the gate on 8080 and 443, the session gate, CORS, 421 for a TLS request to another name, and a 5 s shutdown delay. The edge still owns the name and proxies to 8080 with the caller's bearer or session cookie, which the gate accepts. |
+| `tls: wildcard` and `ingress: direct` | The cutover: qits-dns points the name at the service. Nothing changes inside it. |
+
+**Who reaches what**, as the edge allowed it: health (`/docs/q/health/*`) is open, for the
+deployer's probe. Every `/docs` path opens with a bearer (a `qits-platform` JWT, a `qits_tok_`, a
+Basic client id and secret) or with the `qits-session` cookie alone
+(`qits.ingress.session-paths=/docs/*`): qits-landing-app's docs reader frames a bundle's
+`index.html` from this host, and a frame and its files carry only the cookie. A frame with no session
+is sent to idp's login; anything else without a credential is 401. No path is anonymous. The service
+reads no identity: any credential idp vouches for may read, as behind the edge.
+
+**Callers, proven on 8080 and 443** (`ingress/IngressCallersTest`): the framed bundle and its asset
+with the cookie (and their cache headers), the login redirect without it, the catalog with a JWT, a
+`qits_tok_` and a Basic client, a page under the domain with CORS, a revoked token, the anonymous
+probe, and 421 for another name. The gate's idp calls are in
+`pacts/qits-docs-service_qits-idp-service.json`, made by the library's own `IdpCalls` in
+`IngressIdpPactTest`.
+
+**What the native image resolves.** A native image reads `application.properties` at ordinal 0;
+the JVM build at 250. `ingress/NativeConfigResolutionTest` resolves the configuration the way the
+native image does and fails on a line that sets one of the library's keys.
+
+**Revert:** delete `tls: wildcard`, or set `QITS_INGRESS_TLS_ENABLED=false` with `qits deployments
+settings set` and deploy again.
+
 ## The UI
 
 There is none here. The UI is qits-landing-app, which frames bundles from the `/docs` routes on this

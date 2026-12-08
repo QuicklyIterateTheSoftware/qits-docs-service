@@ -13,11 +13,16 @@ import org.junit.jupiter.api.Test;
  * {@code audience=qits-platform} — recorded by qits-idp as {@code issueToken} in {@value
  * #A_SERVICE_CLIENT_CALLING_ITS_PEERS}. qits-githost-service's row of the same name, copied.
  *
- * <p><b>One row and no tenant rows</b>: this service validates no bearer, so it never reads the
- * discovery document or the keys. {@link DocsBearer} spends the token on every read of
- * qits-artifacts, so those reads are the row's trigger. {@link IdpTokenMintPactTest} runs it
+ * <p><b>No tenant rows</b>: this service has no oidc tenant, so it never reads the discovery
+ * document or the keys through quarkus-oidc. {@link DocsBearer} spends the token on every read of
+ * qits-artifacts, so those reads are the mint row's trigger. {@link IdpTokenMintPactTest} runs it
  * through the real oidc client, because the client only exists inside the application; {@code
  * -Dgolden.update=true} rewrites the file.
+ *
+ * <p><b>The gate's rows</b> (qits-3260), made only with {@code tls: wildcard}: a caller's Basic
+ * client id and secret spent as it came, a {@code qits_tok_} value introspected with this service's
+ * own client, and a {@code qits-session} cookie on a session path (every {@code /docs} path).
+ * {@link IngressIdpPactTest} makes them with qits-ingress-core's own {@code IdpCalls}.
  */
 class IdpConsumerPactTest {
 
@@ -40,7 +45,59 @@ class IdpConsumerPactTest {
           .header("Authorization", "{authorization}")
           .consumes("access_token", "expires_in");
 
-  static final ConsumerPact PACT = ConsumerPact.of(ArtifactsContract.CONSUMER, IDP, MINT);
+  /** A caller's Basic client id and secret, relayed verbatim to {@code POST /idp/token}. */
+  static final GoldenInteraction GRANT =
+      GoldenInteraction.of(
+              Trigger.of("call", "call", "qits-ingress-core's gate (a Basic client id and secret)"),
+              "a service client with the system role",
+              "issueToken")
+          .header("Authorization", "{authorization}")
+          .consumes("access_token");
+
+  /** A {@code qits_tok_} value, asked about with this service's own client. */
+  static final GoldenInteraction INTROSPECT =
+      GoldenInteraction.of(
+              Trigger.of("call", "call", "qits-ingress-core's gate (a qits_tok_ value)"),
+              "a commissioned token",
+              "introspectToken")
+          .header("Authorization", "{authorization}")
+          .consumes("accessToken", "expiresIn");
+
+  /** idp's refusal of a deleted token: only the status is read. */
+  static final GoldenInteraction INTROSPECT_REFUSED =
+      GoldenInteraction.of(
+              Trigger.of("call", "call", "qits-ingress-core's gate (a deleted qits_tok_ value)"),
+              "a commissioned token that was deleted",
+              "introspectToken")
+          .header("Authorization", "{authorization}");
+
+  /** A browser's {@code qits-session} cookie on a session path: a framed bundle and its files. */
+  static final GoldenInteraction SESSION =
+      GoldenInteraction.of(
+              Trigger.of("call", "call", "qits-ingress-core's session gate (a session cookie)"),
+              "a signed-in person",
+              "introspectSession")
+          .header("Authorization", "{authorization}")
+          .consumes("userId", "expiresAt");
+
+  /** idp's answer for a session it does not know: only the status is read. */
+  static final GoldenInteraction SESSION_REFUSED =
+      GoldenInteraction.of(
+              Trigger.of("call", "call", "qits-ingress-core's session gate (an unknown cookie)"),
+              "no session with the given token",
+              "introspectSession")
+          .header("Authorization", "{authorization}");
+
+  static final ConsumerPact PACT =
+      ConsumerPact.of(
+          ArtifactsContract.CONSUMER,
+          IDP,
+          MINT,
+          GRANT,
+          INTROSPECT,
+          INTROSPECT_REFUSED,
+          SESSION,
+          SESSION_REFUSED);
 
   @Test
   void theCommittedPactIsWhatTheRowsWrite() {
