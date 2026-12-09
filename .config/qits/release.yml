@@ -13,6 +13,8 @@ contracts:
   golden-masters: { from: golden-masters/, packages: [maven, npm] }
   pacts:
     qits-artifacts-service: { packages: [maven] }
+    # qits-3258: qits-certificates-client's fetch (CertificatesPactTest).
+    qits-certificates-service: { packages: [maven] }
     qits-idp-service: { packages: [maven] }
 
 # A SECOND PUBLICATION BESIDE THE IMAGE: `docs/guides/` is the platform's contract pages, and this
