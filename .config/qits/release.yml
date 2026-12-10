@@ -5,14 +5,14 @@ artifacts:
 userflows: qits-docs
 # THE CONTRACT (ticket qits-1149). Provider half: /docs/api/*'s recorded answers, for a consumer's
 # pact to take its responses from; npm too, for an npm consumer such as qits-landing-app.
-# Consumer half: pacts/qits-docs-service_qits-artifacts-service.json, this service's calls to
+# Consumer half: pacts/qits-docs-service_qits-artifacts-goservice.json, this service's calls to
 # qits-artifacts, built from its golden masters (ArtifactsContract); and
 # pacts/qits-docs-service_qits-idp-service.json, the `qits` client's token mint (qits-1419).
 contracts:
   application: qits-docs
   golden-masters: { from: golden-masters/, packages: [maven, npm] }
   pacts:
-    qits-artifacts-service: { packages: [maven] }
+    qits-artifacts-goservice: { packages: [maven] }
     # qits-3258: qits-certificates-client's fetch (CertificatesPactTest).
     qits-certificates-service: { packages: [maven] }
     qits-idp-service: { packages: [maven] }

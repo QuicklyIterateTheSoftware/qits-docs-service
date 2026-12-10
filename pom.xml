@@ -83,9 +83,9 @@
         <!-- The consumer pact's two inputs (qits-1149), both test scope and both EXACT, never a
              range: a newer recording is a pact change. qits-pact-consumer is the estate's shared
              golden-master reader (out of qits-integrations-quarkus-javalib);
-             qits-artifacts-golden-masters is what qits-artifacts-service answers in each state. -->
+             qits-artifacts-goservice-golden-masters is what qits-artifacts answers in each state. -->
         <qits.pact-consumer.version>2026.1205.2328</qits.pact-consumer.version>
-        <qits.artifacts-golden-masters.version>2026.1210.125834</qits.artifacts-golden-masters.version>
+        <qits.artifacts-goservice-golden-masters.version>2026.1210.113845</qits.artifacts-goservice-golden-masters.version>
         <!-- qits-idp's recorded answers (test scope): IdpConsumerPactTest's token-mint row
              (qits-1419), the same pin qits-githost-service reads its own mint row from. -->
         <qits.idp-golden-masters.version>2026.1209.123506</qits.idp-golden-masters.version>
@@ -259,8 +259,8 @@
         </dependency>
         <dependency>
             <groupId>eu.wohlben.qits</groupId>
-            <artifactId>qits-artifacts-golden-masters</artifactId>
-            <version>${qits.artifacts-golden-masters.version}</version>
+            <artifactId>qits-artifacts-goservice-golden-masters</artifactId>
+            <version>${qits.artifacts-goservice-golden-masters.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>

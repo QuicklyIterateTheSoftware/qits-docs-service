@@ -21,7 +21,7 @@ import java.util.Map;
  * <b>What qits-docs asks qits-artifacts, and what it reads of the answer</b> (ticket qits-1149,
  * epic qits-546) — the one table both {@code ArtifactsConsumerPactTest} (each row against a pact
  * mock server) and {@code ArtifactsPactFileTest} (the committed {@code
- * pacts/qits-docs-service_qits-artifacts-service.json}) are built from.
+ * pacts/qits-docs-service_qits-artifacts-goservice.json}) are built from.
  *
  * <p>{@link DocsUpstream} makes every call this service makes to another service: four GETs on
  * qits-artifacts' docs repository. One row per (trigger, call, state). The request comes from
@@ -32,7 +32,7 @@ final class ArtifactsContract {
   static final String CONSUMER = "qits-docs-service";
 
   static final GoldenMasters ARTIFACTS =
-      GoldenMasters.of("qits-artifacts-service", "qits-artifacts");
+      GoldenMasters.of("qits-artifacts-goservice", "qits-artifacts");
 
   // --- qits-artifacts' provider states ----------------------------------------------------------
 

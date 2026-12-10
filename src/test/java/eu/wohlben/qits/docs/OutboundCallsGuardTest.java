@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * <b>Every outbound call to a qits service has a row</b> (ticket qits-1149): the guard that keeps
- * {@code pacts/qits-docs-service_qits-artifacts-service.json} true as the code moves.
+ * {@code pacts/qits-docs-service_qits-artifacts-goservice.json} true as the code moves.
  *
  * <p>The calls are DERIVED from the code, not listed. First, every main class holding a {@link
  * HttpClient} or built from {@link QitsHttpClients} is an outbound client, and {@link DocsUpstream}
@@ -157,7 +157,7 @@ class OutboundCallsGuardTest {
 
   /** The committed pact's requests, as {@code METHOD path[?k=v]}. */
   private static Set<String> pactedRequests() throws IOException {
-    Path file = Path.of("pacts", ArtifactsContract.CONSUMER + "_qits-artifacts-service.json");
+    Path file = Path.of("pacts", ArtifactsContract.CONSUMER + "_qits-artifacts-goservice.json");
     JsonObject pact = new JsonObject(Files.readString(file));
     Set<String> requests = new TreeSet<>();
     for (Object entry : pact.getJsonArray("interactions")) {
