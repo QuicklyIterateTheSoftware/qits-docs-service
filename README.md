@@ -97,7 +97,7 @@ most expensive wrong answer a component in the middle can give.
 
 | Key | Default | What |
 | --- | --- | --- |
-| `qits.docs.artifacts-url` | `https://registry.qits.${QITS_DOMAIN}` | the store's **address** — its edge host, no path |
+| `qits.docs.artifacts-url` | `https://registry.qits.${QITS_DOMAIN}` | the store's **address** — its own host, no path |
 | `qits.docs.connect-timeout` | `PT2S` | |
 | `qits.docs.request-timeout` | `PT30S` | bounds the response *head*, not the transfer |
 
@@ -109,14 +109,14 @@ this service's knowledge of its peer's API — as configurable as the `/-/` vers
 is to say not at all.
 
 The store's address is **derived** from `QITS_DOMAIN`, which the deployer injects into every
-container: it is qits-artifacts' edge host, `https://registry.qits.${QITS_DOMAIN}` (qits-1419,
+container: it is qits-artifacts' own host, `https://registry.qits.${QITS_DOMAIN}` (qits-1419,
 feature qits-1406 — every service dials its peers at `<label>.qits.<domain>`, never a wire alias).
 `QITS_DOMAIN` has no default, so a process without it refuses to start. A per-installation
 override would be a deployer setting; see
 [`docs/guides/deployment-settings.md`](docs/guides/deployment-settings.md).
 
-**Every read carries this service's own bearer.** The edge refuses an anonymous request on the
-store's vhost (`qits.edge.auth.anonymous-read-apps` names no app), so `.config/qits/deployments.yml`
+**Every read carries this service's own bearer.** qits-artifacts' own gate refuses an anonymous
+request (it has no anonymous paths), so `.config/qits/deployments.yml`
 declares `resources: idp:client` and the named oidc client `qits` mints a `qits:system` token from
 it (`DocsBearer`, the qits-githost pattern). The mint is pacted against qits-idp in
 `pacts/qits-docs-service_qits-idp-service.json` (`IdpConsumerPactTest`, run through the real client
@@ -134,11 +134,11 @@ the publisher and the reader cannot disagree about where documentation lives.
 
 ### Telemetry
 
-Spans, logs and metrics go to qits-observability **through the edge**, at
+Spans, logs and metrics go to qits-observability **at its own host**,
 `https://observability.qits.${QITS_DOMAIN}/observability/api/otel` (epic qits-428; this service was
 the first adopter). The exporters are
 [`qits-telemetry-core`](https://github.com/QuicklyIterateTheSoftware/qits-integrations-quarkus-javalib)'s
-CDI beans, not Quarkus' own: the edge refuses an anonymous POST to the receiver's vhost, and Quarkus'
+CDI beans, not Quarkus' own: qits-observability's gate refuses an anonymous POST, and Quarkus'
 exporter takes only static headers, so each export instead carries the **`qits` oidc client's
 current bearer** — the same client, and the same token, as every read of the store.
 
@@ -163,10 +163,10 @@ the deployed binary.
 
 ## Deployment
 
-One published port, and one host of its own: `docs.<env>.<domain>`. The edge serves **the client at
-`/`** there and path-routes `/docs/**` to this service from every host on the platform, verbatim —
-there is no unprefixed spelling of the machine surface, on `qits-net` either. The segment is a
-literal in `DocsPaths` and no config key moves it.
+One published port, and one host of its own: `docs.qits.<domain>`. The service serves `/docs/**`
+there itself, and nothing path-routes it from another host. There is no unprefixed spelling of the
+machine surface, on `qits-net` either. The segment is a literal in `DocsPaths` and no config key
+moves it.
 
 A release's deploy can be held for a person (`qits release-request hold-deploy`, qits-2268). The
 held deployment request is then approved (`qits deployments requests approve`) or declined (`qits
@@ -187,22 +187,21 @@ qits-artifacts would take this container down for an outage it is designed to su
 
 ## Direct ingress (qits-3260)
 
-`docs.qits.<domain>` is served by the private edge today. With `qits-ingress-core` the service takes
-its callers itself, so the edge can leave. Two switches, one release each:
+The service serves `docs.qits.<domain>` itself, with `qits-ingress-core`. No edge sits in front of
+it. `deployments.yml` sets two keys:
 
 | `deployments.yml` | What happens |
 | --- | --- |
-| no `tls` key | Plain HTTP on 8080 behind the edge, no gate. |
-| `tls: wildcard` (now) | The deployer hands over the platform certificate. At run time the library turns on TLS on 443 (`certificate_reload: restart`), the gate on 8080 and 443, the session gate, CORS, 421 for a TLS request to another name, and a 5 s shutdown delay. The edge still owns the name and proxies to 8080 with the caller's bearer or session cookie, which the gate accepts. |
-| `tls: wildcard` and `ingress: direct` | The cutover: qits-dns points the name at the service. Nothing changes inside it. |
+| `tls: wildcard` | The deployer hands over the platform certificate from qits-certificates. At run time the library turns on TLS on 443 (`certificate_reload: restart`), the gate on 8080 and 443, the session gate, CORS, 421 for a TLS request to another name, and a 5 s shutdown delay. |
+| `ingress: direct` | qits-dns points the name at the service. This is the only mode. |
 
-**Who reaches what**, as the edge allowed it: health (`/docs/q/health/*`) is open, for the
+**Who reaches what**: health (`/docs/q/health/*`) is open, for the
 deployer's probe. Every `/docs` path opens with a bearer (a `qits-platform` JWT, a `qits_tok_`, a
 Basic client id and secret) or with the `qits-session` cookie alone
 (`qits.ingress.session-paths=/docs/*`): qits-landing-app's docs reader frames a bundle's
 `index.html` from this host, and a frame and its files carry only the cookie. A frame with no session
 is sent to idp's login; anything else without a credential is 401. No path is anonymous. The service
-reads no identity: any credential idp vouches for may read, as behind the edge.
+reads no identity: any credential idp vouches for may read.
 
 **Callers, proven on 8080 and 443** (`ingress/IngressCallersTest`): the framed bundle and its asset
 with the cookie (and their cache headers), the login redirect without it, the catalog with a JWT, a

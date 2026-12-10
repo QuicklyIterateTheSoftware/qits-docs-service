@@ -6,7 +6,7 @@ application's environment from two places only.
 
 ## What the code can derive, it derives
 
-A peer's address is its edge host, `https://<label>.qits.<domain>` plus the peer's own path, where
+A peer's address is its own host, `https://<label>.qits.<domain>` plus the peer's own path, where
 `<label>` is the peer's `host:` in its `.config/qits/deployments.yml`, else its application name
 without `qits-` (feature qits-1406). The deployer injects `QITS_DOMAIN` into every container it
 starts, so a peer address is a code default — `https://registry.qits.${QITS_DOMAIN}` for
