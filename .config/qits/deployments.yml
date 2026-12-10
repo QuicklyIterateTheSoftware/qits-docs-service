@@ -35,7 +35,7 @@ exposure: private
 # reader chasing a failing health gate finds it here too.
 health_path: /docs/q/health/ready
 
-# Direct ingress, release A (qits-3260): the deployer hands the service the platform certificate
+# Direct ingress (qits-3260): the deployer hands the service the platform certificate
 # (QITS_TLS_CERT_FILE, QITS_TLS_KEY_FILE, QITS_SERVED_HOSTS), and qits-ingress-core turns on TLS on
 # 443 and the gate on 8080 and 443: health open, every /docs path open to a bearer or the
 # qits-session cookie. Callers reach 443 directly (`ingress: direct`, below). Revert: delete these
