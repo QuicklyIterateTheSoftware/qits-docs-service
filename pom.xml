@@ -6,7 +6,7 @@
 
     <groupId>eu.wohlben</groupId>
     <artifactId>qits-docs</artifactId>
-    <version>2026.1209.194437</version>
+    <version>2026.1210.12730</version>
     <packaging>quarkus</packaging>
 
     <name>qits-docs</name>
