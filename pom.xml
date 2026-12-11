@@ -85,7 +85,7 @@
              golden-master reader (out of qits-integrations-quarkus-javalib);
              qits-artifacts-goservice-golden-masters is what qits-artifacts answers in each state. -->
         <qits.pact-consumer.version>2026.1205.2328</qits.pact-consumer.version>
-        <qits.artifacts-goservice-golden-masters.version>2026.1210.113845</qits.artifacts-goservice-golden-masters.version>
+        <qits.artifacts-goservice-golden-masters.version>2026.1211.110532</qits.artifacts-goservice-golden-masters.version>
         <!-- qits-idp's recorded answers (test scope): IdpConsumerPactTest's token-mint row
              (qits-1419), the same pin qits-githost-service reads its own mint row from. -->
         <qits.idp-golden-masters.version>2026.1209.123506</qits.idp-golden-masters.version>
@@ -107,7 +107,7 @@
              from qits-certificates and served per handshake, so a new one needs no restart. Test
              scope: qits-certificates' golden masters, which its consumer pact is built from. -->
         <qits.certificates-client.version>2026.1210.90327</qits.certificates-client.version>
-        <qits.certificates-golden-masters.version>2026.1210.35900</qits.certificates-golden-masters.version>
+        <qits.certificates-golden-masters.version>2026.1211.95247</qits.certificates-golden-masters.version>
         <!-- Test scope, for the gate: idp.MockIdp stands in for qits-idp. -->
         <qits.service-mock.version>2026.1130.221817</qits.service-mock.version>
     </properties>
